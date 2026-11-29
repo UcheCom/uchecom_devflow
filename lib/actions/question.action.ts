@@ -182,6 +182,31 @@ export async function getQuestion(params: GetQuestionParams): Promise<ActionResp
   }
 }
 
+export async function incrementViews(params: GetQuestionParams): Promise<ActionResponse<{ views: number }>> {
+  const validationResult = await action({
+    params,
+    schema: GetQuestionSchema,
+  });
+
+  if (validationResult instanceof Error) {
+    return handleError(validationResult) as ErrorResponse;
+  }
+
+  const { questionId } = validationResult.params!;
+
+  try {
+    const question = await Question.findByIdAndUpdate(questionId, { $inc: { views: 1 } }, { new: true });
+
+    if (!question) {
+      throw new Error("Question not found");
+    }
+
+    return { success: true, data: { views: question.views } };
+  } catch (error) {
+    return handleError(error) as ErrorResponse;
+  }
+}
+
 export async function getQuestions(
   params: PaginatedSearchParams
 ): Promise<ActionResponse<{ questions: Question[]; isNext: boolean }>> {

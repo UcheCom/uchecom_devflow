@@ -3,7 +3,7 @@ import DataRenderer from "@/components/DataRenderer";
 import LocalSearch from "@/components/search/LocalSearch";
 import ROUTES from "@/constants/routes";
 import { EMPTY_QUESTION } from "@/constants/states";
-import { getTagQuestions } from "@/lib/actions/tag.action";
+import { getTagQuestions } from "@/lib/actions/tag.actions";
 
 const Page = async ({ params, searchParams }: RouteParams) => {
   const { id } = await params;
