@@ -40,7 +40,7 @@ type APIResponse<T = null> = NextResponse<SuccessResponse<T> | ErrorResponse>;
 
 interface RouteParams {
   params: Promise<Record<string, string>>;
-  searchParams: Promise<Record<string, string | string[]>>;
+  searchParams: Promise<Record<string, string>>;
 }
 
 interface PaginatedSearchParams {
@@ -49,4 +49,11 @@ interface PaginatedSearchParams {
   query?: string;
   filter?: string;
   sort?: string;
+}
+
+interface Answer {
+  _id: string;
+  author: Author;
+  content: string;
+  createdAt: Date;
 }
