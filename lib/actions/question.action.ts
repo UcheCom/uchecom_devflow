@@ -41,7 +41,7 @@ export async function createQuestion(params: CreateQuestionParams): Promise<Acti
       const existingTag = await Tag.findOneAndUpdate(
         { name: { $regex: new RegExp(`^${tag}$`, "i") } },
         { $setOnInsert: { name: tag }, $inc: { questions: 1 } },
-        { upsert: true, new: true, session }
+        { upsert: true, returnDocument: "after", session }
       );
 
       tagIds.push(existingTag._id);
@@ -114,7 +114,7 @@ export async function editQuestion(params: EditQuestionParams): Promise<ActionRe
         const existingTag = await Tag.findOneAndUpdate(
           { name: { $regex: `^${tag}$`, $options: "i" } },
           { $setOnInsert: { name: tag }, $inc: { questions: 1 } },
-          { upsert: true, new: true, session }
+          { upsert: true, returnDocument: "after", session }
         );
 
         if (existingTag) {
@@ -195,7 +195,7 @@ export async function incrementViews(params: GetQuestionParams): Promise<ActionR
   const { questionId } = validationResult.params!;
 
   try {
-    const question = await Question.findByIdAndUpdate(questionId, { $inc: { views: 1 } }, { new: true });
+    const question = await Question.findByIdAndUpdate(questionId, { $inc: { views: 1 } }, { returnDocument: "after" });
 
     if (!question) {
       throw new Error("Question not found");

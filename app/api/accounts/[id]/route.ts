@@ -55,7 +55,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     if (!validatedData.success) throw new ValidationError(validatedData.error.flatten().fieldErrors);
 
     const updatedAccount = await Account.findByIdAndUpdate(id, validatedData, {
-      new: true,
+      returnDocument: "after",
     });
 
     if (!updatedAccount) throw new NotFoundError("Account");

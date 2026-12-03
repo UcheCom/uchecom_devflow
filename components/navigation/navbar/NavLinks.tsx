@@ -34,6 +34,7 @@ const NavLinks = ({ isMobileNav = false, userId }: { isMobileNav?: boolean; user
               alt={item.label}
               width={20}
               height={20}
+              style={{ height: "auto" }}
               className={cn({ "invert-colors": !isActive })}
             />
             <p className={cn(isActive ? "base-bold" : "base-medium", !isMobileNav && "max-lg:hidden")}>{item.label}</p>
