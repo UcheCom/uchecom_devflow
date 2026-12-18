@@ -4,6 +4,7 @@ import React from "react";
 import ROUTES from "@/constants/routes";
 import { getTimeStamp } from "@/lib/utils";
 
+import QuestionLinkStatus from "./QuestionLinkStatus";
 import TagCard from "./TagCard";
 import Metric from "../Metric";
 
@@ -20,8 +21,11 @@ const QuestionCard = ({ question: { _id, title, tags, author, createdAt, upvotes
             {getTimeStamp(createdAt)}
           </span>
 
-          <Link href={ROUTES.QUESTION(_id)}>
-            <h3 className="sm:h3-semibold base-semibold text-dark200_light900 line-clamp-1 flex-1">{title}</h3>
+          <Link href={ROUTES.QUESTION(_id)} className="relative block">
+            <h3 className="sm:h3-semibold base-semibold text-dark200_light900 line-clamp-1 flex-1">
+              <QuestionLinkStatus />
+              {title}
+            </h3>
           </Link>
         </div>
       </div>

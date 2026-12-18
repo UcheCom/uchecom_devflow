@@ -1,13 +1,13 @@
 import { EMPTY_ANSWERS } from "@/constants/states";
+import { getAnswers } from "@/lib/actions/answer.action";
 
 import AnswerCard from "../cards/AnswerCard";
 import DataRenderer from "../DataRenderer";
 
-interface Props extends ActionResponse<Answer[]> {
-  totalAnswers: number;
-}
+const AllAnswers = async ({ questionId }: { questionId: string }) => {
+  const { data, success, error } = await getAnswers({ questionId, page: 1, pageSize: 10, filter: "latest" });
+  const totalAnswers = data?.totalAnswers ?? 0;
 
-const AllAnswers = ({ data, success, error, totalAnswers }: Props) => {
   return (
     <div className="mt-11">
       <div className="flex items-center justify-between">
@@ -18,7 +18,7 @@ const AllAnswers = ({ data, success, error, totalAnswers }: Props) => {
       </div>
 
       <DataRenderer
-        data={data}
+        data={data?.answers}
         error={error}
         success={success}
         empty={EMPTY_ANSWERS}

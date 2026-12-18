@@ -5,13 +5,15 @@ import { revalidatePath } from "next/cache";
 
 import ROUTES from "@/constants/routes";
 import { Question } from "@/database";
-import Answer, { IAnswerDoc } from "@/database/answer.model";
+import Answer, { type IAnswer } from "@/database/answer.model";
 
 import action from "../handlers/action";
 import handleError from "../handlers/error";
 import { AnswerServerSchema, GetAnswersSchema } from "../validations";
 
-export async function createAnswer(params: CreateAnswerParams): Promise<ActionResponse<IAnswerDoc>> {
+type CreatedAnswer = mongoose.JSONSerialized<mongoose.Require_id<IAnswer>>;
+
+export async function createAnswer(params: CreateAnswerParams): Promise<ActionResponse<CreatedAnswer>> {
   const validationResult = await action({
     params,
     schema: AnswerServerSchema,
@@ -104,13 +106,14 @@ export async function getAnswers(params: GetAnswersParams): Promise<
   }
 
   try {
-    const totalAnswers = await Answer.countDocuments({ question: questionId });
-
-    const answers = await Answer.find({ question: questionId })
-      .populate("author", "_id name image")
-      .sort(sortCriteria)
-      .skip(skip)
-      .limit(limit);
+    const [totalAnswers, answers] = await Promise.all([
+      Answer.countDocuments({ question: questionId }),
+      Answer.find({ question: questionId })
+        .populate("author", "_id name image")
+        .sort(sortCriteria)
+        .skip(skip)
+        .limit(limit),
+    ]);
 
     const isNext = totalAnswers > skip + answers.length;
 

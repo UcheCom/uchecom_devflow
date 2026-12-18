@@ -1,7 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
-import { MDXEditorMethods } from "@mdxeditor/editor";
+import type { MDXEditorMethods } from "@mdxeditor/editor";
 import { ReloadIcon } from "@radix-ui/react-icons";
 import dynamic from "next/dynamic";
 import Image from "next/image";
@@ -9,7 +8,7 @@ import { useSession } from "next-auth/react";
 import { useRef, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { z } from "zod";
+import type { z } from "zod";
 
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
@@ -35,7 +34,6 @@ const AnswerForm = ({ questionId, questionTitle, questionContent }: Props) => {
   const editorRef = useRef<MDXEditorMethods>(null);
 
   const form = useForm<z.infer<typeof AnswerSchema>>({
-    resolver: zodResolver(AnswerSchema),
     defaultValues: {
       content: "",
     },
@@ -138,10 +136,16 @@ const AnswerForm = ({ questionId, questionTitle, questionContent }: Props) => {
         </Button>
       </div>
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleSubmit)} className="mt-6 flex w-full flex-col gap-10">
+        <form onSubmit={(event) => form.handleSubmit(handleSubmit)(event)} className="mt-6 flex w-full flex-col gap-10">
           <FormField
             control={form.control}
             name="content"
+            rules={{
+              validate: (content) => {
+                const result = AnswerSchema.shape.content.safeParse(content);
+                return result.success || result.error.issues[0].message;
+              },
+            }}
             render={({ field }) => (
               <FormItem className="flex w-full flex-col gap-3">
                 <FormControl className="mt-3.5">
