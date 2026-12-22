@@ -1,27 +1,17 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+
 import { incrementViews } from "@/lib/actions/question.action";
-import { useEffect } from "react";
-import { toast } from "sonner";
 
 const View = ({ questionId }: { questionId: string }) => {
-  const handleIncrement = async () => {
-    const result = await incrementViews({ questionId });
-
-    if (result.success) {
-      toast.success("Success", {
-        description: "Views incremented",
-      });
-    } else {
-      toast.error("Error", {
-        description: result.error?.message,
-      });
-    }
-  };
+  const lastViewed = useRef<string | null>(null);
 
   useEffect(() => {
-    handleIncrement();
-  }, []);
+    if (lastViewed.current === questionId) return;
+    lastViewed.current = questionId;
+    void incrementViews({ questionId });
+  }, [questionId]);
 
   return null;
 };

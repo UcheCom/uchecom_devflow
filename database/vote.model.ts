@@ -1,5 +1,4 @@
 import { model, models, Schema, Types } from "mongoose";
-import { id } from "zod/locales";
 
 export interface IVote {
     author: Types.ObjectId;

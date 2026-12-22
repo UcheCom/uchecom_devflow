@@ -1,13 +1,14 @@
 "use server";
 
-import { QueryFilter } from "mongoose";
+import { Types } from "mongoose";
 import { revalidatePath } from "next/cache";
 
 import ROUTES from "@/constants/routes";
-import { Collection, Question } from "@/database";
+import { Collection, Question, Tag, User } from "@/database";
 
 import action from "../handlers/action";
 import handleError from "../handlers/error";
+import { UnauthorizedError } from "../http-errors";
 import { CollectionBaseSchema, PaginatedSearchParamsSchema } from "../validations";
 
 export async function toggleSaveQuestion(params: CollectionBaseParams): Promise<ActionResponse<{ saved: boolean }>> {
@@ -23,42 +24,20 @@ export async function toggleSaveQuestion(params: CollectionBaseParams): Promise<
 
   const { questionId } = validationResult.params!;
   const userId = validationResult.session?.user?.id;
+  if (!userId || !Types.ObjectId.isValid(userId)) return handleError(new UnauthorizedError()) as ErrorResponse;
 
   try {
     const question = await Question.findById(questionId);
     if (!question) throw new Error("Question not found");
 
-    const collection = await Collection.findOne({
-      question: questionId,
-      author: userId,
-    });
-
-    if (collection) {
-      await Collection.findByIdAndDelete(collection._id);
-
-      revalidatePath(ROUTES.QUESTION(questionId));
-
-      return {
-        success: true,
-        data: {
-          saved: false,
-        },
-      };
-    }
-
-    await Collection.create({
-      question: questionId,
-      author: userId,
-    });
+    const savedQuestion = { question: questionId, author: userId };
+    const removed = await Collection.findOneAndDelete(savedQuestion);
+    if (!removed) await Collection.create(savedQuestion);
 
     revalidatePath(ROUTES.QUESTION(questionId));
+    revalidatePath(ROUTES.COLLECTION);
 
-    return {
-      success: true,
-      data: {
-        saved: true,
-      },
-    };
+    return { success: true, data: { saved: !removed } };
   } catch (error) {
     return handleError(error) as ErrorResponse;
   }
@@ -77,6 +56,7 @@ export async function hasSavedQuestion(params: CollectionBaseParams): Promise<Ac
 
   const { questionId } = validationResult.params!;
   const userId = validationResult.session?.user?.id;
+  if (!userId || !Types.ObjectId.isValid(userId)) return handleError(new UnauthorizedError()) as ErrorResponse;
 
   try {
     const collection = await Collection.findOne({
@@ -101,6 +81,7 @@ export async function getSavedQuestions(
   const validationResult = await action({
     params,
     schema: PaginatedSearchParamsSchema,
+    authorize: true,
   });
 
   if (validationResult instanceof Error) {
@@ -108,56 +89,62 @@ export async function getSavedQuestions(
   }
 
   const userId = validationResult.session?.user?.id;
+  if (!userId || !Types.ObjectId.isValid(userId)) return handleError(new UnauthorizedError()) as ErrorResponse;
   const { page = 1, pageSize = 10, query, filter } = params;
-  const skip = (Number(page) - 1) * pageSize;
-  const limit = Number(pageSize);
+  const limit = Math.min(pageSize, 100);
+  const skip = (page - 1) * limit;
 
-  const filterQuery: QueryFilter<typeof Collection> = { author: userId };
-
-  if (query) {
-    filterQuery.$or = [{ title: { $regex: new RegExp(query, "i") } }, { content: { $regex: new RegExp(query, "i") } }];
-  }
-
-  let sortCriteria = {};
-
-  switch (filter) {
-    case "mostrecent":
-      sortCriteria = { createdAt: -1 };
-      break;
-    case "oldest":
-      sortCriteria = { createdAt: -1 };
-      break;
-    case "mostvoted":
-      sortCriteria = { upvotes: -1 };
-      break;
-    case "mostanswered":
-      sortCriteria = { answers: -1 };
-      break;
-    default:
-      sortCriteria = { createdAt: -1 };
-      break;
-  }
+  // Date filters refer to when the user saved the question.
+  let sort: Record<string, 1 | -1> = { createdAt: -1, _id: -1 };
+  if (filter === "oldest") sort = { createdAt: 1, _id: 1 };
+  if (filter === "mostvoted") sort = { "question.upvotes": -1, _id: -1 };
+  if (filter === "mostviewed") sort = { "question.views": -1, _id: -1 };
+  if (filter === "mostanswered") sort = { "question.answers": -1, _id: -1 };
 
   try {
-    const totalQuestions = await Question.countDocuments(filterQuery);
-
-    const questions = await Collection.find(filterQuery)
-      .populate({
-        path: "question",
-        populate: [
-          { path: "tags", select: "_id name" },
-          { path: "author", select: "_id name image" },
-        ],
-      })
-      .sort(sortCriteria)
-      .skip(skip)
-      .limit(limit);
-
-    const isNext = totalQuestions > skip + questions.length;
+    const search = query && new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+    const items = await Collection.aggregate([
+      { $match: { author: new Types.ObjectId(userId) } },
+      {
+        $lookup: {
+          from: Question.collection.name,
+          localField: "question",
+          foreignField: "_id",
+          as: "question",
+        },
+      },
+      { $unwind: "$question" },
+      ...(search ? [{ $match: { $or: [{ "question.title": search }, { "question.content": search }] } }] : []),
+      {
+        $lookup: {
+          from: User.collection.name,
+          localField: "question.author",
+          foreignField: "_id",
+          pipeline: [{ $project: { name: 1, image: 1 } }],
+          as: "question.author",
+        },
+      },
+      { $unwind: "$question.author" },
+      { $sort: sort },
+      { $skip: skip },
+      { $limit: limit + 1 },
+      {
+        $lookup: {
+          from: Tag.collection.name,
+          localField: "question.tags",
+          foreignField: "_id",
+          pipeline: [{ $project: { name: 1 } }],
+          as: "question.tags",
+        },
+      },
+    ]);
 
     return {
       success: true,
-      data: { collection: JSON.parse(JSON.stringify(questions)), isNext },
+      data: {
+        collection: JSON.parse(JSON.stringify(items.slice(0, limit))),
+        isNext: items.length > limit,
+      },
     };
   } catch (error) {
     return handleError(error) as ErrorResponse;

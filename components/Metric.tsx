@@ -10,11 +10,10 @@ interface Props {
   href?: string;
   textStyles: string;
   imgStyles?: string;
-  isAuthor?: boolean;
   titleStyles?: string;
 }
 
-const Metric = ({ imgUrl, alt, value, title, href, textStyles, imgStyles, isAuthor, titleStyles }: Props) => {
+const Metric = ({ imgUrl, alt, value, title, href, textStyles, imgStyles, titleStyles }: Props) => {
   const metricContent = (
     <>
       <Image src={imgUrl} width={16} height={16} alt={alt} className={`rounded-full object-contain ${imgStyles}`} />

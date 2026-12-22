@@ -42,12 +42,17 @@ export const EMPTY_ANSWERS = {
 };
 
 export const EMPTY_COLLECTIONS = {
-  title: "Collections Are Empty",
-  message: "Looks like you haven’t created any collections yet. Start curating something extraordinary today",
+  title: "No saved questions yet",
+  message: "Select the star on a question to save it here.",
   button: {
-    text: "Save to Collection",
-    href: ROUTES.COLLECTION,
+    text: "Browse questions",
+    href: ROUTES.HOME,
   },
+};
+
+export const NO_SAVED_MATCHES = {
+  title: "No saved questions found",
+  message: "Try another search or clear the search field to see all your saved questions.",
 };
 
 export const EMPTY_USERS = {

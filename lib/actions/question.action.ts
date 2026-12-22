@@ -264,6 +264,7 @@ export async function incrementViews(params: IncrementViewsParams): Promise<Acti
   const validationResult = await action({
     params,
     schema: IncrementViewsSchema,
+    authorize: true,
   });
 
   if (validationResult instanceof Error) {
@@ -273,15 +274,13 @@ export async function incrementViews(params: IncrementViewsParams): Promise<Acti
   const { questionId } = validationResult.params!;
 
   try {
-    const question = await Question.findById(questionId);
+    const question = await Question.findByIdAndUpdate(
+      questionId,
+      { $inc: { views: 1 } },
+      { returnDocument: "after" }
+    ).select("views");
 
-    if (!question) {
-      throw new Error("Question not found");
-    }
-
-    question.views += 1;
-
-    await question.save();
+    if (!question) throw new Error("Question not found");
 
     revalidatePath(ROUTES.QUESTION(questionId));
 
