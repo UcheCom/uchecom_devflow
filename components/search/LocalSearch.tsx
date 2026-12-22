@@ -4,7 +4,6 @@ import Image from "next/image";
 import { Input } from "../ui/input";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useRef } from "react";
-import { formUrlQuery, removeKeysFromUrlQuery } from "@/lib/url";
 
 interface Props {
   route: string;
@@ -30,24 +29,14 @@ const LocalSearch = ({ route, imgSrc, placeholder, otherClasses, iconPosition = 
     previousSearchRef.current = searchQuery;
 
     const delayDebounceFn = setTimeout(() => {
-      if (searchQuery) {
-        const newUrl = formUrlQuery({
-          params: searchParams.toString(),
-          key: "query",
-          value: searchQuery,
-        });
+      if (pathname !== route) return;
+      const params = new URLSearchParams(searchParams);
+      params.delete("page");
+      if (searchQuery) params.set("query", searchQuery);
+      else params.delete("query");
 
-        router.push(newUrl, { scroll: false });
-      } else {
-        if (pathname === route) {
-          const newUrl = removeKeysFromUrlQuery({
-            params: searchParams.toString(),
-            keysToRemove: ["query"],
-          });
-
-          router.push(newUrl, { scroll: false });
-        }
-      }
+      const suffix = params.toString();
+      router.push(suffix ? pathname + "?" + suffix : pathname, { scroll: false });
     }, 300);
 
     return () => clearTimeout(delayDebounceFn);
@@ -61,6 +50,7 @@ const LocalSearch = ({ route, imgSrc, placeholder, otherClasses, iconPosition = 
 
       <Input
         type="text"
+        aria-label={placeholder}
         placeholder={placeholder}
         value={searchQuery}
         onChange={(e) => setSearchQuery(e.target.value)}
