@@ -27,6 +27,8 @@ const QuestionSchema = new Schema<IQuestion>(
   { timestamps: true }
 );
 
+QuestionSchema.index({ views: -1, upvotes: -1 });
+
 const Question = models?.Question || model<IQuestion>("Question", QuestionSchema);
 
 export default Question;

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { after } from "next/server";
 import React, { Suspense } from "react";
 
 import AllAnswers from "@/components/answers/AllAnswers";
@@ -14,18 +13,16 @@ import Votes from "@/components/votes/Votes";
 import ROUTES from "@/constants/routes";
 import { getAnswers } from "@/lib/actions/answer.action";
 import { hasSavedQuestion } from "@/lib/actions/collection.action";
-import { getQuestion, incrementViews } from "@/lib/actions/question.action";
+import { getQuestion } from "@/lib/actions/question.action";
 import { hasVoted } from "@/lib/actions/vote.action";
 import { formatNumber, getTimeStamp } from "@/lib/utils";
+
+import View from "../view";
 
 const QuestionDetails = async ({ params, searchParams }: RouteParams) => {
   const { id } = await params;
   const { page, pageSize, filter } = await searchParams;
   const { success, data: question } = await getQuestion({ questionId: id });
-
-  after(async () => {
-    await incrementViews({ questionId: id });
-  });
 
   if (!success || !question) return redirect("/404");
 
@@ -53,6 +50,7 @@ const QuestionDetails = async ({ params, searchParams }: RouteParams) => {
 
   return (
     <>
+      <View questionId={question._id} />
       <div className="flex-start w-full flex-col">
         <div className="flex w-full flex-col-reverse justify-between">
           <div className="flex items-center justify-start gap-1">
